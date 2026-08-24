@@ -37,12 +37,20 @@ if "questoes" not in st.session_state:
     st.session_state.questoes = []
 
 with st.form("form_questao", clear_on_submit=True):
-    enunciado = st.text_area("Enunciado da Questão")
+    enunciado = st.text_area("Enunciado da Questão (Cole aqui o texto e opções da IA se houver)")
+    tipo_questao = st.selectbox(
+        "Tipo de Resposta", 
+        ["Múltipla Escolha (A, B, C, D, E)", "Dissertativa (com linhas para resposta)"]
+    )
     img_q = st.file_uploader("Imagem para a questão (Opcional)", type=["png", "jpg", "jpeg"], key="img_q")
     adicionar = st.form_submit_button("Adicionar Questão")
     
     if adicionar and enunciado:
-        st.session_state.questoes.append({"enunciado": enunciado, "imagem": img_q})
+        st.session_state.questoes.append({
+            "enunciado": enunciado, 
+            "tipo": tipo_questao, 
+            "imagem": img_q
+        })
         st.success("Questão adicionada!")
 
 # Exibição e Gestão das Questões
@@ -53,7 +61,7 @@ if st.session_state.questoes:
     for i, q in enumerate(st.session_state.questoes, 1):
         col1, col2 = st.columns([0.85, 0.15])
         with col1:
-            st.markdown(f"**Q{i}.** {q['enunciado']}")
+            st.markdown(f"**Q{i}.** [{q['tipo']}] <br>{q['enunciado']}", unsafe_allow_html=True)
             if q["imagem"]:
                 st.image(q["imagem"], width=200)
         with col2:
@@ -101,7 +109,15 @@ if st.session_state.questoes:
                 pdf.image(tmp_q_path, w=70)
                 pdf.ln(5)
                 os.unlink(tmp_q_path)
-            pdf.ln(5)
+            
+            # Se for dissertativa, adiciona linhas para o aluno escrever
+            if "Dissertativa" in q["tipo"]:
+                pdf.ln(2)
+                for _ in range(3): # Cria 3 linhas pontilhadas/sublinhadas
+                    pdf.cell(0, 7, "_" * 95, ln=True, align="C")
+                pdf.ln(5)
+            else:
+                pdf.ln(5)
             
         # Salvar e disponibilizar download
         pdf_path = tempfile.NamedTemporaryFile(delete=False, suffix=".pdf").name
